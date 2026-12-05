@@ -3,9 +3,43 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Volume2, VolumeX, Play } from "lucide-react";
 
+interface YouTubePlayer {
+  pauseVideo: () => void;
+  playVideo: () => void;
+  stopVideo: () => void;
+  mute: () => void;
+  unMute: () => void;
+  destroy: () => void;
+}
+
+interface YouTubePlayerEvent {
+  target: YouTubePlayer;
+  data: number;
+}
+
+interface YouTubeNamespace {
+  Player: new (
+    element: HTMLElement,
+    options: {
+      videoId: string;
+      width: string;
+      height: string;
+      playerVars: Record<string, number | string>;
+      events: {
+        onReady: (event: YouTubePlayerEvent) => void;
+        onStateChange: (event: YouTubePlayerEvent) => void;
+      };
+    }
+  ) => YouTubePlayer;
+  PlayerState: {
+    PLAYING: number;
+    ENDED: number;
+  };
+}
+
 declare global {
   interface Window {
-    YT: any;
+    YT: YouTubeNamespace;
     onYouTubeIframeAPIReady: () => void;
   }
 }
@@ -17,7 +51,7 @@ interface Testimonial {
 }
 
 interface PlayerState {
-  player: any;
+  player: YouTubePlayer;
   isMuted: boolean;
   isPlaying: boolean;
 }
@@ -91,13 +125,14 @@ const TestimonialsSection = () => {
       { threshold: 0.1, rootMargin: "100px" }
     );
 
-    if (sectionRef.current) {
-      observer.observe(sectionRef.current);
+    const sectionNode = sectionRef.current;
+    if (sectionNode) {
+      observer.observe(sectionNode);
     }
 
     return () => {
-      if (sectionRef.current) {
-        observer.unobserve(sectionRef.current);
+      if (sectionNode) {
+        observer.unobserve(sectionNode);
       }
     };
   }, []);
@@ -106,13 +141,14 @@ const TestimonialsSection = () => {
     if (!apiReady || !isVisible) return;
 
     const newPlayers = new Map<number, PlayerState>();
+    const activePlayers = playersRef.current;
 
     testimonials.forEach((testimonial, index) => {
       const playerElement = playerRefs.current.get(index);
-      if (!playerElement || playersRef.current.has(index)) return;
+      if (!playerElement || activePlayers.has(index)) return;
 
       try {
-        const player = new window.YT.Player(playerElement, {
+        new window.YT.Player(playerElement, {
           videoId: testimonial.videoId,
           width: "100%",
           height: "100%",
@@ -129,28 +165,28 @@ const TestimonialsSection = () => {
             iv_load_policy: 3,
           },
           events: {
-            onReady: (event: any) => {
+            onReady: (event: YouTubePlayerEvent) => {
               const playerState = {
                 player: event.target,
                 isMuted: true,
                 isPlaying: false,
               };
               newPlayers.set(index, playerState);
-              playersRef.current.set(index, playerState);
+              activePlayers.set(index, playerState);
               setPlayers(new Map(newPlayers));
             },
-            onStateChange: (event: any) => {
+            onStateChange: (event: YouTubePlayerEvent) => {
               const isPlaying = event.data === window.YT.PlayerState.PLAYING;
-              const playerState = playersRef.current.get(index);
+              const playerState = activePlayers.get(index);
               
               if (playerState) {
                 playerState.isPlaying = isPlaying;
-                playersRef.current.set(index, playerState);
-                setPlayers(new Map(playersRef.current));
+                activePlayers.set(index, playerState);
+                setPlayers(new Map(activePlayers));
               }
 
               if (isPlaying) {
-                playersRef.current.forEach((state, idx) => {
+                activePlayers.forEach((state, idx) => {
                   if (idx !== index && state.isPlaying) {
                     state.player.pauseVideo();
                   }
@@ -171,14 +207,14 @@ const TestimonialsSection = () => {
     });
 
     return () => {
-      playersRef.current.forEach((state) => {
+      activePlayers.forEach((state) => {
         try {
           state.player?.destroy();
         } catch (error) {
           console.error("Error destroying player:", error);
         }
       });
-      playersRef.current.clear();
+      activePlayers.clear();
     };
   }, [apiReady, isVisible]);
 

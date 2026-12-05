@@ -2,7 +2,7 @@ import { getBlogImage } from "@/data/blogImages";
 import { SEO } from "@/components/SEO";
 import StickyNav from "@/components/StickyNav";
 import MinimalFooter from "@/components/MinimalFooter";
-import { blogPosts, getLatestPosts } from "@/data/blogPosts";
+import { blogPosts, getLatestPosts, type BlogPost } from "@/data/blogPosts";
 import { Calendar, User, ArrowRight, Sparkles, BookOpen } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useState, useEffect, useRef } from "react";
@@ -35,7 +35,7 @@ const useFadeInOnScroll = () => {
 };
 
 // Blog Card Component with fade-in
-const BlogCard = ({ post, image, index }: { post: any; image: string; index: number }) => {
+const BlogCard = ({ post, image, index }: { post: BlogPost; image: string; index: number }) => {
   const { ref, isVisible } = useFadeInOnScroll();
 
   return (
