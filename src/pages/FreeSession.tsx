@@ -1,4 +1,3 @@
-import { useState, useEffect, FormEvent } from "react";
 import { Clock, GraduationCap, Video, Loader2, BookOpen, Briefcase, TrendingUp, Check } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -8,8 +7,8 @@ import StickyNav from "@/components/StickyNav";
 import MinimalFooter from "@/components/MinimalFooter";
 import { SEO } from "@/components/SEO";
 import logo from "@/assets/pro-realtors-logo-gold.png";
-import { supabase } from "@/integrations/supabase/client";
 import { useDarkPageChrome } from "@/hooks/useDarkPageChrome";
+import { useWebinarRegistration } from "@/hooks/useWebinarRegistration";
 
 const SEAT_ID = "free_session";
 const FORM_TYPE = "free_session";
@@ -30,109 +29,33 @@ const INTEREST_OPTIONS = [
   { value: "Property investment", icon: TrendingUp, description: "Grow wealth through smart property deals" },
 ];
 
-function useCountdown(target: Date) {
-  const [now, setNow] = useState(Date.now());
-  useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(id);
-  }, []);
-  const diff = Math.max(0, target.getTime() - now);
-  const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-  const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
-  const minutes = Math.floor((diff / (1000 * 60)) % 60);
-  const seconds = Math.floor((diff / 1000) % 60);
-  return { days, hours, minutes, seconds };
-}
-
 export default function FreeSession() {
   useDarkPageChrome();
-  const [firstName, setFirstName] = useState("");
-  const [lastName, setLastName] = useState("");
-  const [email, setEmail] = useState("");
-  const [whatsapp, setWhatsapp] = useState("");
-  const [interests, setInterests] = useState<string[]>(["Learn real estate"]);
-  const [errors, setErrors] = useState<Record<string, string>>({});
-  const [submitting, setSubmitting] = useState(false);
-  const [submitError, setSubmitError] = useState("");
-  const [seatsRemaining, setSeatsRemaining] = useState<number>(INITIAL_SEATS);
-
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      const { data, error } = await supabase
-        .from("seats")
-        .select("remaining")
-        .eq("id", SEAT_ID)
-        .maybeSingle();
-      if (!cancelled && !error && data && typeof data.remaining === "number") {
-        setSeatsRemaining(data.remaining);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  const { days, hours, minutes, seconds } = useCountdown(TARGET_DATE);
-
-  const toggleInterest = (tag: string) => {
-    setInterests((prev) =>
-      prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]
-    );
-  };
-
-  const validate = () => {
-    const e: Record<string, string> = {};
-    if (!firstName.trim()) e.firstName = "First name is required";
-    if (!lastName.trim()) e.lastName = "Last name is required";
-    if (!email.trim()) e.email = "Email is required";
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) e.email = "Enter a valid email address";
-    const digits = whatsapp.replace(/\D/g, "");
-    if (!digits) e.whatsapp = "WhatsApp number is required";
-    else if (digits.length < 9) e.whatsapp = "Enter at least 9 digits";
-    setErrors(e);
-    return Object.keys(e).length === 0;
-  };
-
-  const handleSubmit = async (ev: FormEvent) => {
-    ev.preventDefault();
-    setSubmitError("");
-    if (!validate()) return;
-    setSubmitting(true);
-    try {
-      const digits = whatsapp.replace(/\D/g, "");
-      const payload = {
-        formType: FORM_TYPE,
-        firstName: firstName.trim(),
-        lastName: lastName.trim(),
-        email: email.trim(),
-        whatsapp: `+94${digits}`,
-        interests: Array.isArray(interests) ? interests : [],
-        source: "website-free-session",
-      };
-      const { data, error } = await supabase.functions.invoke("submit-registration", {
-        body: payload,
-      });
-      if (error || !data?.ok) {
-        throw new Error("Request failed");
-      }
-      const { data: newCount, error: rpcErr } = await supabase.rpc("decrement_seats", { seat_id: SEAT_ID });
-      if (!rpcErr && typeof newCount === "number") {
-        setSeatsRemaining(newCount);
-      } else {
-        setSeatsRemaining((s) => Math.max(0, s - 1));
-      }
-      if (WHATSAPP_GROUP_LINK) {
-        window.location.href = WHATSAPP_GROUP_LINK;
-      } else {
-        window.alert("Portfolio Demo: Registration validated and seat count updated locally. Production redirects to the webinar WhatsApp group.");
-      }
-    } catch (err) {
-      console.error("Submit error", err);
-      setSubmitError("Something went wrong. Please try again or contact us directly.");
-      setSubmitting(false);
-    }
-  };
+  const {
+    firstName,
+    setFirstName,
+    lastName,
+    setLastName,
+    email,
+    setEmail,
+    whatsapp,
+    setWhatsapp,
+    interests,
+    toggleInterest,
+    errors,
+    submitting,
+    submitError,
+    seatsRemaining,
+    countdown: { days, hours, minutes, seconds },
+    handleSubmit,
+  } = useWebinarRegistration({
+    seatId: SEAT_ID,
+    formType: FORM_TYPE,
+    source: "website-free-session",
+    initialSeats: INITIAL_SEATS,
+    targetDate: TARGET_DATE,
+    whatsappGroupLink: WHATSAPP_GROUP_LINK,
+  });
 
   return (
     <div className="min-h-screen bg-[hsl(0_0%_5%)]">
