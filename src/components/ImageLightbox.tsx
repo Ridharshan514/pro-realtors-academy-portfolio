@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { X, ChevronLeft, ChevronRight } from "lucide-react";
 
 interface ImageLightboxProps {
@@ -14,6 +14,14 @@ const ImageLightbox = ({ images, currentIndex, onClose }: ImageLightboxProps) =>
     setActiveIndex(currentIndex);
   }, [currentIndex]);
 
+  const handleNext = useCallback(() => {
+    setActiveIndex((prev) => (prev + 1) % images.length);
+  }, [images.length]);
+
+  const handlePrevious = useCallback(() => {
+    setActiveIndex((prev) => (prev - 1 + images.length) % images.length);
+  }, [images.length]);
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
@@ -28,15 +36,7 @@ const ImageLightbox = ({ images, currentIndex, onClose }: ImageLightboxProps) =>
       window.removeEventListener("keydown", handleKeyDown);
       document.body.style.overflow = "unset";
     };
-  }, [activeIndex]);
-
-  const handleNext = () => {
-    setActiveIndex((prev) => (prev + 1) % images.length);
-  };
-
-  const handlePrevious = () => {
-    setActiveIndex((prev) => (prev - 1 + images.length) % images.length);
-  };
+  }, [handleNext, handlePrevious, onClose]);
 
   const handleBackdropClick = (e: React.MouseEvent<HTMLDivElement>) => {
     if (e.target === e.currentTarget) {
