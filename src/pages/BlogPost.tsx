@@ -1,6 +1,7 @@
 import NotFound from "./NotFound";
 import { pageUrl } from "@/utils/seoPolicy";
 import { getBlogImage } from "@/data/blogImages";
+import { sanitizeBlogHtml } from "@/utils/sanitizeHtml";
 import { useParams, Link } from "react-router-dom";
 import { SEO } from "@/components/SEO";
 import StickyNav from "@/components/StickyNav";
@@ -192,7 +193,7 @@ const BlogPost = () => {
             {/* Article Body */}
             <div
               className={`article-content transition-all duration-700 delay-700 ${isVisible ? 'opacity-100' : 'opacity-0'}`}
-              dangerouslySetInnerHTML={{ __html: post.content }}
+              dangerouslySetInnerHTML={{ __html: sanitizeBlogHtml(post.content) }}
             />
 
             {/* YouTube Video Embed */}
