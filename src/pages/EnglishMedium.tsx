@@ -91,7 +91,7 @@ const EnglishMedium = () => {
                     size="lg"
                     onClick={() => {
                       const url = import.meta.env.VITE_PAYHERE_ENGLISH_FULL_URL;
-                      if (url) window.open(url, "_blank");
+                      if (url && /^https:\/\//i.test(url)) window.open(url, "_blank", "noopener,noreferrer");
                       else window.alert("Portfolio Demo: Production opens the external PayHere checkout page.");
                     }}
                   >
@@ -148,7 +148,7 @@ const EnglishMedium = () => {
                     size="lg"
                     onClick={() => {
                       const url = import.meta.env.VITE_PAYHERE_ENGLISH_INSTALLMENT_URL;
-                      if (url) window.open(url, "_blank");
+                      if (url && /^https:\/\//i.test(url)) window.open(url, "_blank", "noopener,noreferrer");
                       else window.alert("Portfolio Demo: Production opens the external PayHere checkout page.");
                     }}
                   >

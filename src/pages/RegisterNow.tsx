@@ -105,7 +105,7 @@ const RegisterNow = () => {
                     size="lg"
                     onClick={() => {
                       const url = import.meta.env.VITE_PAYHERE_SINHALA_FULL_URL;
-                      if (url) window.open(url, "_blank");
+                      if (url && /^https:\/\//i.test(url)) window.open(url, "_blank", "noopener,noreferrer");
                       else window.alert("Portfolio Demo: Production opens the external PayHere checkout page.");
                     }}
                   >
@@ -162,7 +162,7 @@ const RegisterNow = () => {
                     size="lg"
                     onClick={() => {
                       const url = import.meta.env.VITE_PAYHERE_SINHALA_INSTALLMENT_URL;
-                      if (url) window.open(url, "_blank");
+                      if (url && /^https:\/\//i.test(url)) window.open(url, "_blank", "noopener,noreferrer");
                       else window.alert("Portfolio Demo: Production opens the external PayHere checkout page.");
                     }}
                   >

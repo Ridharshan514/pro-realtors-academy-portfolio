@@ -105,7 +105,7 @@ export function useWebinarRegistration({
         setSeatsRemaining((s) => Math.max(0, s - 1));
       }
 
-      if (whatsappGroupLink) {
+      if (whatsappGroupLink && /^https:\/\//i.test(whatsappGroupLink)) {
         window.location.href = whatsappGroupLink;
       } else {
         setSubmitting(false);
